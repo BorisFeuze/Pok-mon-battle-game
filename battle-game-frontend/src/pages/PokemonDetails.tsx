@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
-import { createPost } from '@/data';
 
 type FormData = Omit<Post, '_id'>;
 

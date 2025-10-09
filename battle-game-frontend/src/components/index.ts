@@ -1,6 +1,6 @@
-import Navbar from './UI/Navbar';
-import PostCard from './Posts/PostCard';
-import PostSkeleton from './UI/PostSkeleton';
-import PostsSkeleton from './UI/PostsSkeleton';
+import Navbar from "./UI/Navbar.tsx";
+import PostSkeleton from "./UI/PostSkeleton.tsx";
+import PostsSkeleton from "./UI/PostsSkeleton.tsx";
+// import ProtectedRoute from "./UI/ProtectedRouter.jsx";
 
-export { Navbar, PostCard, PostSkeleton, PostsSkeleton };
+export { Navbar, PostSkeleton, PostsSkeleton /*ProtectedRoute*/ };
