@@ -1,9 +1,15 @@
 declare global {
-  type Post = {
+  type User = {
     _id: string;
-    title: string;
-    author: string;
-    image: string;
-    content: string;
+    createdAt: string;
+    __v: string;
+    email: string;
+    role: string[];
+  };
+  type AuthContexType = {
+    signedIn: boolean;
+    user: User | null;
+    handleSignIn: () => void;
+    handleSignOut: () => void;
   };
 }
