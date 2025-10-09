@@ -1,129 +1,204 @@
-import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import { randomUUID } from 'node:crypto';
 import type { RequestHandler } from 'express';
-import { SALT_ROUNDS, ACCESS_JWT_SECRET } from '#config';
-import { RefreshToken, User } from '#models';
-import { createTokens, setAuthCookies } from '#utils';
+import { User, RefreshToken } from '#models';
+import { ACCESS_JWT_SECRET, ACCESS_TOKEN_TTL, REFRESH_TOKEN_TTL, SALT_ROUNDS } from '#config';
+import type {
+  RegisterInputDTO,
+  LoginInputDTO,
+  UserProfileSchemaDTO,
+  UserInputDTO,
+  SuccessMsg
+} from '#types';
 
-export const register: RequestHandler = async (req, res) => {
-  // we need access the user info from the request body
-  const { firstName, lastName, email, password } = req.body;
-  // check if user has that email already
+type MeType = SuccessMsg & { user: UserProfileSchemaDTO };
+
+export const register: RequestHandler<{}, SuccessMsg, RegisterInputDTO> = async (req, res) => {
+  const { firstName, lastName, email, password, roles } = req.body;
+
+  //check if user has that email already
   const userExists = await User.exists({ email });
-
-  // throw an error if a user has that email
   if (userExists) throw new Error('Email already exists', { cause: { status: 409 } });
 
-  // salt and hash password
   const salt = await bcrypt.genSalt(SALT_ROUNDS);
   const hashedPW = await bcrypt.hash(password, salt);
+  // create a new user
+  const user = await User.create<UserInputDTO>({
+    firstName,
+    lastName,
+    email,
+    password: hashedPW,
+    roles
+  });
 
-  // create user in DB with create method
-  const user = await User.create({ firstName, lastName, email, password: hashedPW });
+  const refreshToken = randomUUID();
+  await RefreshToken.create({ token: refreshToken, userId: user._id });
 
-  const [refreshToken, accessToken] = await createTokens(user);
+  // Issue an access and a refresh token and put them in cookies
+  const payload = { roles: user.roles };
+  const secret = ACCESS_JWT_SECRET;
+  const tokenOptions = {
+    expiresIn: ACCESS_TOKEN_TTL,
+    subject: user._id.toString()
+  };
+  const accessToken = jwt.sign(payload, secret, tokenOptions);
+  //add access token to cookie
+  const isProduction = process.env.NODE_env === 'production';
+  const cookieOptions = {
+    httponly: true,
+    sameSite: isProduction ? ('none' as const) : ('lax' as const),
+    secure: isProduction
+  };
 
-  setAuthCookies(res, refreshToken, accessToken);
+  res.cookie('refreshToken', refreshToken, { ...cookieOptions, maxAge: REFRESH_TOKEN_TTL * 1000 });
 
-  // send the new user in the response
+  res.cookie('accessToken', accessToken, cookieOptions);
+  // Also store the refresh token in your db
   res.status(201).json({ message: 'Registered' });
 };
 
-export const login: RequestHandler = async (req, res) => {
-  // get email and password from request body
+export const login: RequestHandler<{}, SuccessMsg, LoginInputDTO> = async (req, res) => {
+  // TODO: Implement user login
   const { email, password } = req.body;
-
-  // query the DB to find user with that email
+  // Check if the user exists in the database
   const user = await User.findOne({ email }).lean();
+  if (!user)
+    throw new Error('invalid email or the password is incorrect', { cause: { status: 401 } });
+  // Compare the password from the request with the hash in your db
+  const ok = await bcrypt.compare(password, user.password);
+  if (!ok)
+    throw new Error('invalid email or the password is incorrect', { cause: { status: 401 } });
+  // Send an Error "Incorrect credentials" if either no user is found (invalid email) or the password is incorrect
 
-  // if not user is found, throw a 401 error and indicate invalid credentials
-  if (!user) throw new Error('Incorrect credentials', { cause: { status: 401 } });
-
-  // compare the password to the hashed password in the DB with bcrypt
-  const match = await bcrypt.compare(password, user.password);
-
-  // if match is false, throw a 401 error and indicate invalid credentials
-  if (!match) throw new Error('Incorrect credentials', { cause: { status: 401 } });
-
-  // delete all Refresh Tokens in DB where userId is equal to _id of user
+  //delete all existing Refreshtoken in db
   await RefreshToken.deleteMany({ userId: user._id });
 
-  // create new tokens with util function
-  const [refreshToken, accessToken] = await createTokens(user);
+  // create a new refresh token
+  const refreshToken = randomUUID();
+  await RefreshToken.create({ token: refreshToken, userId: user._id });
 
-  // set auth cookies with util function
-  setAuthCookies(res, refreshToken, accessToken);
+  // Issue an access and a refresh token and put them in cookies
+  const payload = { roles: user.roles };
+  const secret = ACCESS_JWT_SECRET;
+  const tokenOptions = {
+    expiresIn: ACCESS_TOKEN_TTL,
+    subject: user._id.toString()
+  };
+  const accessToken = jwt.sign(payload, secret, tokenOptions);
+  //add access token to cookie
+  const isProduction = process.env.NODE_env === 'production';
+  const cookieOptions = {
+    httponly: true,
+    sameSite: isProduction ? ('none' as const) : ('lax' as const),
+    secure: isProduction
+  };
 
-  // send generic success response in body of response
-  res.json({ message: 'Logged in' });
+  res.cookie('refreshToken', refreshToken, { ...cookieOptions, maxAge: REFRESH_TOKEN_TTL * 1000 });
+
+  res.cookie('accessToken', accessToken, cookieOptions);
+  // Also store the refresh token in your db
+  res.status(200).json({ message: 'Logged-in' });
 };
 
-export const refresh: RequestHandler = async (req, res) => {
-  // get refreshToken from request cookies
-  console.log(req.cookies);
+export const refresh: RequestHandler<{}, SuccessMsg> = async (req, res) => {
+  // TODO: Implement access token refresh and refresh token rotation
+  const { refreshToken } = req.cookies;
+  // Get the refresh token from the cookies and verify it
+  const refreshtokenInfo = await RefreshToken.findOne({ token: refreshToken }).lean();
+  // Look up the refresh token in the database, throw and error, if it canot be found
+  if (!refreshtokenInfo)
+    throw new Error('Refreshtocken cannot be found', { cause: { status: 403 } });
 
-  // if there is no refresh token throw a 401 error with an appropriate message
-  //
-  // query the DB for a RefreshToken that has a token property that matches the refreshToken
-  //
-  // if no storedToken is found, throw a 403 error with an appropriate message
-  //
-  // delete the storedToken from the DB
-  //
-  // query the DB for the user with _id that matches the userId of the storedToken
-  //
-  // if not user is found, throw a 403 error
-  //
-  // create new tokens with util function
-  //
-  // set auth cookies with util function
-  //
-  // send generic success response in body of response
+  // delete the old refresh token, look up the user and issue new tokens
+  await RefreshToken.findByIdAndDelete(refreshtokenInfo._id);
+
+  const currentUser = await User.findById(refreshtokenInfo.userId).lean();
+
+  if (!currentUser) throw new Error('user not found', { cause: { status: 404 } });
+
+  // create a new refresh token
+  const newRefreshToken = randomUUID();
+  await RefreshToken.create({ token: newRefreshToken, userId: currentUser._id });
+
+  // store the new refresh token in your db and send both access and refresh token via cookies
+  // Issue an access and a refresh token and put them in cookies
+  const payload = { roles: currentUser.roles };
+  const secret = ACCESS_JWT_SECRET;
+  const tokenOptions = {
+    expiresIn: ACCESS_TOKEN_TTL,
+    subject: currentUser._id.toString()
+  };
+  const newAccessToken = jwt.sign(payload, secret, tokenOptions);
+  //add access token to cookie
+  const isProduction = process.env.NODE_env === 'production';
+  const cookieOptions = {
+    httponly: true,
+    sameSite: isProduction ? ('none' as const) : ('lax' as const),
+    secure: isProduction
+  };
+
+  res.cookie('refreshToken', newRefreshToken, {
+    ...cookieOptions,
+    maxAge: REFRESH_TOKEN_TTL * 1000
+  });
+
+  res.cookie('accessToken', newAccessToken, cookieOptions);
+
+  res.status(200).json({ message: 'new Token generated' });
 };
 
-export const logout: RequestHandler = async (req, res) => {
-  // get refreshToken from request cookies
-  console.log(req.cookies);
+export const logout: RequestHandler<{}, SuccessMsg> = async (req, res) => {
+  // TODO: Implement logout by removing the tokens
+  // Get the tokens from the cookies
+  const { refreshToken, accessToken } = req.cookies;
 
-  // if there is a refreshToken cookie, delete corresponding RefreshToken from the DB
-  //
-  // clear the refreshToken cookie
-  res.clearCookie('refreshToken');
+  // console.log(refreshToken);
+  // Delete the refresh token from your database
+  // get the token_id from the refreshtoken
+  const tokenExists = await RefreshToken.exists({ token: refreshToken });
 
-  // clear the accessToken cookie
-  //
-  // send generic success message in response body
+  //delele toke from db
+  await RefreshToken.findByIdAndDelete(tokenExists?._id);
+  // Clear both cookies
+  // A longer living access token, or a token in a higher risk use case would need to be put on a token blacklist - another entry in your db - and checked on validation
+  const payload = jwt.verify(accessToken, ACCESS_JWT_SECRET);
+  // console.log(payload);
+  // Since our access tokens are valid for a couple of minutes the risk here is acceptable
+  res.clearCookie('refreshToken', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict'
+  });
+  res.clearCookie('accessToken', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict'
+  });
+  res.json({ message: 'Logged out' });
 };
 
-export const me: RequestHandler = async (req, res, next) => {
-  // get accessToken from request cookies
-  const { accessToken } = req.cookies;
-  // if there is no access token throw a 401 error with an appropriate message
+export const me: RequestHandler<{}, MeType> = async (req, res, next) => {
+  const { refreshtoken, accessToken } = req.cookies;
+  // console.log(accessToken);
   if (!accessToken) throw new Error('Access token is required', { cause: { status: 401 } });
-
+  // Get the access token and use it to retrieve the user's data
   try {
-    // verify the access token
-    const decoded = jwt.verify(accessToken, ACCESS_JWT_SECRET) as jwt.JwtPayload;
-    console.log(decoded);
-    // if there is now decoded.sub is falsy, throw a 403 error and indicate Invalid or expired token
-    if (!decoded.sub) throw new Error('Invalid access token', { cause: { status: 403 } });
-
-    // query the DB to find user by id that matches decoded.sub
-    const user = await User.findById(decoded.sub).select('-password').lean();
-
-    // throw a 404 error if no user is found
+    // extrahing the user._Id (payload.sub) from accessToken with the function jwt.verify
+    const payload = jwt.verify(accessToken, ACCESS_JWT_SECRET) as jwt.JwtPayload;
+    if (!payload.sub) throw new Error('Invalid access token', { cause: { status: 403 } });
+    // console.log(payload);
+    // find the data from user with the help of the user._id(payload.sub)
+    const user = await User.findById(payload.sub).select('-password').lean();
     if (!user) throw new Error('User not found', { cause: { status: 404 } });
-
-    // send generic success message and the user in response body
-    res.json({ message: 'Valid token', user });
+    res.status(200).json({ message: 'current user', user });
   } catch (error) {
-    // if error is an because token was expired, call next with a 401 and `ACCESS_TOKEN_EXPIRED' code
     if (error instanceof jwt.TokenExpiredError) {
       next(
         new Error('Expired access token', { cause: { status: 401, code: 'ACCESS_TOKEN_EXPIRED' } })
       );
     } else {
-      // call next with a new 401 Error indicated invalid access token
+      next(new Error('invalid access token', { cause: { status: 401 } }));
     }
   }
 };

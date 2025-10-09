@@ -15,10 +15,10 @@ const envSchema = z.object({
   CLIENT_BASE_URL: z.url().default('http://localhost:5173')
 });
 
-const parsedEnv = envSchema.safeParse(process.env);
+const { success, data, error } = envSchema.safeParse(process.env);
 
-if (!parsedEnv.success) {
-  console.error('❌ Invalid environment variables:\n', z.prettifyError(parsedEnv.error));
+if (!success) {
+  console.error(`\x1b[31mInvalid environment variables:\n', ${z.prettifyError(error)}\x1b[0m`);
   process.exit(1);
 }
 
@@ -30,4 +30,4 @@ export const {
   MONGO_URI,
   REFRESH_TOKEN_TTL,
   SALT_ROUNDS
-} = parsedEnv.data;
+} = data;

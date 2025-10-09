@@ -1,4 +1,5 @@
 import { z } from 'zod/v4';
+import { dbEntrySchema } from './shared.ts';
 
 export const userSchema = z.object({
   firstName: z.string().min(1),

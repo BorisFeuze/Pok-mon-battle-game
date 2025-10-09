@@ -7,4 +7,16 @@ declare global {
   type SignInRequestBody = z.infer<typeof signInSchema>;
 
   type SanitizedBody = UserRequestBody | PostRequestBody | SignInRequestBody;
+
+  namespace Express {
+    export interface Request {
+      sanitQuery?: object;
+      user?: {
+        id: string;
+        roles: string[];
+      };
+      // post: InstanceType<typeof Post>;
+    }
+  }
 }
+export {};

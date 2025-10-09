@@ -1,4 +1,5 @@
 import { z } from 'zod/v4';
+import { dbEntrySchema } from './shared.ts';
 
 const emailError = 'Please provide a valid email address.';
 const emailSchema = z.string({ error: emailError }).trim().email({ error: emailError });
@@ -23,7 +24,8 @@ export const registerSchema = z
         }),
       confirmPassword: z.string(),
       firstName: z.string().min(1).max(50).optional(),
-      lastName: z.string().min(1).max(50).optional()
+      lastName: z.string().min(1).max(50).optional(),
+      roles: z.string().min(1).max(50).default('user')
     },
     { error: 'Please provide a valid email and a secure password.' }
   )
@@ -33,4 +35,11 @@ export const registerSchema = z
 export const loginSchema = z.object({
   email: emailSchema,
   password: basePasswordSchema
+});
+
+export const userSchema = registerSchema.omit({ confirmPassword: true });
+
+export const userProfileSchema = z.strictObject({
+  ...dbEntrySchema.shape,
+  ...userSchema.shape
 });
