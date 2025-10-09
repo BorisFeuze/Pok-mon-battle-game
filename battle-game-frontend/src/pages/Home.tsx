@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import gifLoading from "../assets/Pika Sticker.gif";
 
 export default function Home() {
   const [pokemons, setPokemons] = useState([]);
   const [loading, setLoading] = useState(true);
-  function typeColor(type) {
+
+  function typeColor(type: string) {
     switch (type) {
       case "fire":
         return "#F08030";
@@ -27,7 +29,7 @@ export default function Home() {
       case "poison":
         return "#A040A0";
       default:
-        return "#A8A878"; // normal e altri
+        return "#A8A878";
     }
   }
 
@@ -36,6 +38,7 @@ export default function Home() {
       try {
         const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=1500");
         const data = await res.json();
+
         const detailedPokemons = await Promise.all(
           data.results.map(async (p: { name: string; url: string }) => {
             const res = await fetch(p.url);
@@ -53,12 +56,21 @@ export default function Home() {
     loadPokemons();
   }, []);
 
+  // Loading con Pikachu che corre
+  if (loading)
+    return (
+      <div className="flex flex-col justify-center items-center h-screen">
+        <img src={gifLoading} alt="Pikachu running" className="w-40 h-auto" />
+        <progress className="progress w-40 mt-10"></progress>
+      </div>
+    );
+
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4">
       {pokemons.map((p, i) => (
         <Link
           key={i}
-          to={`/`}
+          to={`/pokemon/${p.id}`}
           className="border rounded-lg p-4 hover:bg-gray-100 text-center"
         >
           <h3 className="capitalize">{p.name}</h3>
@@ -85,15 +97,14 @@ export default function Home() {
               </div>
             ))}
 
-            {/* Se vuoi mostrare i tipi */}
             <div className="flex gap-2 mt-2">
               {p.types.map((t, i) => (
                 <span
                   key={i}
-                  className="px-2 py-1 rounded text-white text-xs"
+                  className="px-4 py-2 rounded text-white text-xs mt-5"
                   style={{ backgroundColor: typeColor(t.type.name) }}
                 >
-                  {t.type.name}
+                  <b>{t.type.name.toUpperCase()}</b>
                 </span>
               ))}
             </div>

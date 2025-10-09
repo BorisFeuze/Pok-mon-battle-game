@@ -13,11 +13,11 @@ const App = () => (
   <BrowserRouter>
     <Routes>
       <Route path="/" element={<RootLayout />}>
-        <Route element={<ProtectedRouter />}>
-          <Route index element={<Home />} />
-          <Route path="battle" element={<Battle />} />
-          <Route path="leaderboard" element={<LeaderBoard />} />
-        </Route>
+        {/* <Route element={<ProtectedRouter />}> */}
+        <Route index element={<Home />} />
+        <Route path="battle" element={<Battle />} />
+        <Route path="leaderboard" element={<LeaderBoard />} />
+        {/* </Route> */}
 
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
