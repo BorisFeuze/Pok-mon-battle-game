@@ -3,7 +3,7 @@ import express from 'express';
 import '#db';
 import cookieParser from 'cookie-parser';
 import { errorHandler, notFoundHandler } from '#middlewares';
-import { postsRouter } from '#routes';
+import { usersRouter } from '#routes';
 import { CLIENT_BASE_URL } from '#config';
 
 const app = express();
@@ -17,7 +17,7 @@ app.use(
   })
 );
 app.use(express.json(), cookieParser());
-app.use('/posts', postsRouter);
+app.use('/users', usersRouter);
 app.use('/*splat', notFoundHandler);
 app.use(errorHandler);
 

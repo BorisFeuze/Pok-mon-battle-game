@@ -4,7 +4,7 @@ import { Link } from "react-router";
 export default function Home() {
   const [pokemons, setPokemons] = useState([]);
   const [loading, setLoading] = useState(true);
-  function typeColor(type) {
+  function typeColor(type: string) {
     switch (type) {
       case "fire":
         return "#F08030";

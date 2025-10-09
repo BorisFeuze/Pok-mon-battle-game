@@ -6,18 +6,12 @@ const stringIdSchema = z.string().refine(val => isValidObjectId(val), 'Invalid I
 const dbEntrySchema = z.strictObject({
   _id: z.instanceof(Types.ObjectId),
   createdAt: z.date(),
+  updatedAt: z.date(),
   __v: z.int().nonnegative()
-});
-
-const querySchema = z.strictObject({
-  categoryId: z
-    .string()
-    .refine(val => isValidObjectId(val), 'Invalid category ID')
-    .optional()
 });
 
 const paramSchema = z.strictObject({
   id: stringIdSchema
 });
 
-export { dbEntrySchema, querySchema, paramSchema };
+export { dbEntrySchema, paramSchema };
