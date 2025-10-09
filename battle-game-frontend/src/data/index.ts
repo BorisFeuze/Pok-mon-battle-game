@@ -1,3 +1,3 @@
-import { createPost, getPosts, getSinglePost } from "./user";
-
-export { createPost, getPosts, getSinglePost };
+export * from "./pokeman";
+export * from "./auth";
+export * from "./users";

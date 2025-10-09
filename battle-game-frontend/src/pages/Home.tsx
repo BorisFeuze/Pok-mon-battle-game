@@ -5,7 +5,6 @@ import gifLoading from "../assets/Pika Sticker.gif";
 export default function Home() {
   const [pokemons, setPokemons] = useState([]);
   const [loading, setLoading] = useState(true);
-
   function typeColor(type: string) {
     switch (type) {
       case "fire":
