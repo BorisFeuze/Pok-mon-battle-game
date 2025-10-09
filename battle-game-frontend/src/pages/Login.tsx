@@ -58,12 +58,10 @@ const Login = () => {
       className="min-h-screen w-full flex items-center justify-center bg-cover bg-center relative"
       style={{ backgroundImage: `url(${bgImage})` }}
     >
-      {/* form */}
       <form
         className="relative z-10 my-5 md:w-1/4 h-[35rem] mx-auto flex flex-col gap-3 bg-white/30 backdrop-blur-sm border-amber-300 border-2 p-6 rounded-xl shadow-lg items-center justify-start"
         onSubmit={handleSubmit}
       >
-        {/* logo centrato sopra il form */}
         <img
           src={bgImageLogo}
           alt="Logo Pokémon"

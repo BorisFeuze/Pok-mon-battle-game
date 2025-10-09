@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router";
 import { toast } from "react-toastify";
 import bgImage from "../assets/pokemon-bg.jpg";
 import bgImageLogo from "../assets/pokemon-logo-png-1446.png";
@@ -11,7 +11,6 @@ type RegisterFormState = {
   password: string;
   confirmPassword: string;
 };
-
 const Register = () => {
   const [{ firstName, lastName, email, password, confirmPassword }, setForm] =
     useState<RegisterFormState>({
@@ -21,24 +20,51 @@ const Register = () => {
       password: "",
       confirmPassword: "",
     });
+
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    // Validazioni lato client
+    if (!firstName || !lastName || !email || !password || !confirmPassword) {
+      toast.error("All fields are required");
+      return;
+    }
+    if (password !== confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+
+    setLoading(true);
+
     try {
-      if (!firstName || !lastName || !email || !password || !confirmPassword)
-        throw new Error("All fields are required");
-      if (password !== confirmPassword)
-        throw new Error("Passwords do not match");
-      setLoading(true);
-      console.log(firstName, lastName, email, password, confirmPassword);
-      toast.success("Registration attempted (not implemented)");
+      const res = await fetch("/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ firstName, lastName, email, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Registration failed");
+      }
+
+      localStorage.setItem("token", data.token);
+      toast.success("User created successfully!");
+
+      navigate("/");
     } catch (error: unknown) {
       const message = (error as { message: string }).message;
       toast.error(message);
+      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -62,7 +88,6 @@ const Register = () => {
         <div className="text-[1.6rem] font-bold mb-6 mt-[3rem] uppercase text-blue-700">
           <h1>Create Your Account</h1>
         </div>
-        {/* Nome e Cognome */}
         <div className="flex justify-between gap-2 w-full">
           <label className="input input-bordered flex items-center gap-2 bg-white  w-full">
             <svg
@@ -100,7 +125,6 @@ const Register = () => {
             />
           </label>
         </div>
-        {/* Email */}
         <label className="input input-bordered flex items-center gap-2 bg-white  w-full">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -120,7 +144,6 @@ const Register = () => {
             placeholder="Email"
           />
         </label>
-        {/* Password e Confirm */}
         <div className="flex justify-between gap-2 w-full">
           <label className="input input-bordered flex items-center gap-2 bg-white  w-full">
             <svg
