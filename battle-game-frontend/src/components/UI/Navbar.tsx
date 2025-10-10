@@ -1,8 +1,9 @@
 import { Link, NavLink } from "react-router";
 import logo from "../../assets/vecteezy_pokemon-logo-png-pokemon-icon-transparent-png_27127571.png";
-// import { useAuth } from "../../context/auth";
+import { useAuthor } from "@/context";
 // import { toast } from "react-toastify";
 const Navbar = () => {
+  const { signedIn, handleSignOut } = useAuthor();
   // const { hangleSignout } = useAuth();
   // const handleSignOut = async () => {
   //   try {
@@ -68,14 +69,22 @@ const Navbar = () => {
             </NavLink>
           </li>
           <li>
-            <NavLink
-              to="/login"
-              className={({ isActive }) =>
-                isActive ? "active  bg-yellow-400" : ""
-              }
-            >
-              Login
-            </NavLink>
+            {!signedIn ? (
+              <button>
+                <NavLink
+                  to="/login"
+                  className={({ isActive }) =>
+                    isActive ? "active  bg-yellow-400" : ""
+                  }
+                >
+                  Login
+                </NavLink>
+              </button>
+            ) : (
+              <button className="bg-yellow-400" onClick={handleSignOut}>
+                Logout
+              </button>
+            )}
           </li>
         </ul>
       </div>

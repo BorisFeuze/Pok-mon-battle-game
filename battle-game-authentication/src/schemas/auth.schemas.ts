@@ -7,7 +7,7 @@ const emailSchema = z.string({ error: emailError }).trim().email({ error: emailE
 const basePasswordSchema = z
   .string({ error: 'Password must be a string' })
   .min(8, { error: 'Password must be at least 12 characters.' })
-  .max(12, { error: 'The length of this Password is excessive.' });
+  .max(20, { error: 'The length of this Password is excessive.' });
 
 const scoreSchema = z
   .object({

@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { toast } from "react-toastify";
 import bgImage from "../assets/pokemon-bg.jpg";
 import bgImageLogo from "../assets/pokemon-logo-png-1446.png";
+import { useAuthor } from "@/context";
 
 type LoginFormState = {
   email: string;
@@ -16,34 +17,24 @@ const Login = () => {
   });
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { handleSignIn } = useAuthor();
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!email || !password) {
-      toast.error("All fields are required");
-      return;
-    }
-    setLoading(true);
+
     try {
-      const res = await fetch("/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ email, password }),
-      });
-      console.log(res.status, res.headers.get("content-type"));
-      const text = await res.text();
-      console.log(text);
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Login failed");
-      }
-      localStorage.setItem("token", data.token);
+      if (!email || !password) throw new Error("All fields are required");
+
+      setLoading(true);
+
+      console.log(email, password);
+      await handleSignIn({ email, password });
+
       toast.success("Login successful");
+
       navigate("/");
     } catch (error: unknown) {
       const message = (error as { message: string }).message;

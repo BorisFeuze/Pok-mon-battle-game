@@ -6,6 +6,7 @@ const login = async (formData: LoginData): Promise<SuccessRes> => {
     headers: {
       "Content-Type": "application/json",
     },
+    credentials: "include",
     body: JSON.stringify(formData),
   });
   if (!res.ok) throw new Error("Something went wrong!");
@@ -16,7 +17,10 @@ const login = async (formData: LoginData): Promise<SuccessRes> => {
 };
 
 const me = async () => {
-  const res = await fetch(`${authServiceURL}/me`);
+  const res = await fetch(`${authServiceURL}/me`, {
+    method: "GET",
+    credentials: "include",
+  });
 
   if (!res.ok) throw new Error("Something went wrong!");
 
@@ -27,6 +31,7 @@ const me = async () => {
 const logout = async () => {
   const res = await fetch(`${authServiceURL}/logout`, {
     method: "DELETE",
+    credentials: "include",
   });
 
   if (!res.ok) throw new Error("Something went wrong!");
@@ -41,6 +46,7 @@ const register = async (formData: RegisterData): Promise<SuccessRes> => {
     headers: {
       "Content-Type": "application/json",
     },
+    credentials: "include",
     body: JSON.stringify(formData),
   });
 

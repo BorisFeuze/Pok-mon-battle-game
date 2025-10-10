@@ -7,7 +7,7 @@ const authServiceURL = VITE_APP_AUTH_SERVER_URL;
 window.fetch = async (url, urlToHttpOptions, ...rest) => {
   let response = await originalFetch(
     url,
-    { ...urlToHttpOptions, credentials: "include" },
+    { ...urlToHttpOptions /*credentials: "include"*/ },
     ...rest
   );
   const autHeader = response.headers.get("www-authenticate");

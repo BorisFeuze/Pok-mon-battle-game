@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import gifLoading from "../assets/Pika Sticker.gif";
+import { usePokemon } from "@/context";
 
 export default function Home() {
-  const [pokemons, setPokemons] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { pokemons, setPokemons, loading, setLoading } = usePokemon();
+
+  console.log(pokemons);
+
   function typeColor(type: string) {
     switch (type) {
       case "fire":
@@ -31,29 +34,6 @@ export default function Home() {
         return "#A8A878";
     }
   }
-
-  useEffect(() => {
-    async function loadPokemons() {
-      try {
-        const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=1500");
-        const data = await res.json();
-
-        const detailedPokemons = await Promise.all(
-          data.results.map(async (p: { name: string; url: string }) => {
-            const res = await fetch(p.url);
-            return await res.json();
-          })
-        );
-
-        setPokemons(detailedPokemons);
-      } catch (err) {
-        console.error("Error loading Pokémon:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadPokemons();
-  }, []);
 
   // Loading con Pikachu che corre
   if (loading)
