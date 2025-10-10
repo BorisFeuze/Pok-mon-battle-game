@@ -3,9 +3,10 @@ import { z } from 'zod/v4';
 
 declare global {
   type UserRequestBody = z.infer<typeof userSchema>;
+  type PostRequestBody = z.infer<typeof postSchema>;
   type SignInRequestBody = z.infer<typeof signInSchema>;
 
-  type SanitizedBody = UserRequestBody | SignInRequestBody;
+  type SanitizedBody = UserRequestBody | PostRequestBody | SignInRequestBody;
 
   namespace Express {
     export interface Request {
@@ -14,7 +15,7 @@ declare global {
         id: string;
         roles: string[];
       };
-      currentUser?: UserRequestBody;
+      // post: InstanceType<typeof Post>;
     }
   }
 }

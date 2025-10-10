@@ -11,13 +11,6 @@ const basePasswordSchema = z
 
 const serviceSchema = z.string().max(128).optional();
 
-const scoreSchema = z
-  .object({
-    wins: z.coerce.number().min(0).default(0),
-    losses: z.coerce.number().min(0).default(0)
-  })
-  .optional();
-
 export const registerSchema = z
   .object(
     {
@@ -32,8 +25,7 @@ export const registerSchema = z
       confirmPassword: z.string(),
       firstName: z.string().min(1).max(50).optional(),
       lastName: z.string().min(1).max(50).optional(),
-      roles: z.string().min(1).max(50).default('user'),
-      score: scoreSchema
+      roles: z.string().min(1).max(50).default('user')
     },
     { error: 'Please provide a valid email and a secure password.' }
   )

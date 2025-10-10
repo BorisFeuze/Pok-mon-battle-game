@@ -1,1 +1,1 @@
-export { default as usersRouter } from './usersRouter.ts';
+export { default as postsRouter } from './postsRouter.ts';

@@ -4,8 +4,6 @@ const envSchema = z.object({
   MONGO_URI: z.url({ protocol: /mongodb/ }),
   DB_NAME: z.string(),
 
-  PORT: z.coerce.number().default(8000),
-
   ACCESS_JWT_SECRET: z
     .string({
       error: 'ACCESS_JWT_SECRET is required and must be at least 64 characters long'
@@ -21,4 +19,4 @@ if (!success) {
   process.exit(1);
 }
 
-export const { ACCESS_JWT_SECRET, DB_NAME, CLIENT_BASE_URL, MONGO_URI, PORT } = data;
+export const { ACCESS_JWT_SECRET, DB_NAME, CLIENT_BASE_URL, MONGO_URI } = data;

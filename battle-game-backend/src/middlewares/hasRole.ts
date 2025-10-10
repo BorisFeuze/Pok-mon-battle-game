@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { User } from '#models';
+import { Post } from '#models';
 
 const hasRole = (...AllowRoles: string[]): RequestHandler => {
   return async (request, response, next) => {
@@ -10,22 +10,22 @@ const hasRole = (...AllowRoles: string[]): RequestHandler => {
     // console.log(request.user);
     const { id } = request.params;
     const { roles: userRoles, id: userId } = request.user;
-    let user: UserRequestBody | null = null;
+    let post: InstanceType<typeof Post> | null = null;
 
     if (id) {
-      user = await User.findById(id);
-      if (!user) {
-        next(new Error('user not found', { cause: { status: 404 } }));
+      post = await Post.findById(id);
+      if (!post) {
+        next(new Error('post not found', { cause: { status: 404 } }));
         return;
       }
 
-      request.currentUser = user;
+      // request.post = post;
     }
     // console.log(post);
     if (userRoles.includes('admin')) {
       next();
     } else if (AllowRoles.includes('self')) {
-      if (userId !== user?._id.toString()) {
+      if (userId !== post?.author.toString()) {
         next(new Error('Not authorized', { cause: { status: 403 } }));
         return;
       }
