@@ -1,5 +1,6 @@
 import { userSchema, postSchema, signInSchema } from '#schemas';
 import { z } from 'zod/v4';
+import { User } from '#models';
 
 declare global {
   type UserRequestBody = z.infer<typeof userSchema>;
@@ -14,7 +15,7 @@ declare global {
         id: string;
         roles: string[];
       };
-      currentUser?: UserRequestBody;
+      currentUser?: InstanceType<typeof User>;
     }
   }
 }

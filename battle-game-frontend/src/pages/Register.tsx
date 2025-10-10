@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { toast } from "react-toastify";
 import bgImage from "../assets/pokemon-bg.jpg";
 import bgImageLogo from "../assets/pokemon-logo-png-1446.png";
+import { useAuthor } from "@/context";
 
 type RegisterFormState = {
   firstName: string;
@@ -20,7 +21,7 @@ const Register = () => {
       password: "",
       confirmPassword: "",
     });
-
+  const { handleRegister } = useAuthor();
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -30,37 +31,23 @@ const Register = () => {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    // Validazioni lato client
-    if (!firstName || !lastName || !email || !password || !confirmPassword) {
-      toast.error("All fields are required");
-      return;
-    }
-    if (password !== confirmPassword) {
-      toast.error("Passwords do not match");
-      return;
-    }
-
-    setLoading(true);
-
     try {
-      const res = await fetch("/auth/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ firstName, lastName, email, password }),
+      if (!firstName || !lastName || !email || !password || !confirmPassword)
+        throw new Error("All fields are required");
+      if (password !== confirmPassword)
+        throw new Error("Passwords do not match");
+      setLoading(true);
+      // console.log(firstName, lastName, email, password, confirmPassword);
+      await handleRegister({
+        firstName,
+        lastName,
+        email,
+        password,
+        confirmPassword,
       });
+      toast.success("successfully registered");
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || "Registration failed");
-      }
-
-      localStorage.setItem("token", data.token);
-      toast.success("User created successfully!");
-
-      navigate("/");
+      navigate("/login");
     } catch (error: unknown) {
       const message = (error as { message: string }).message;
       toast.error(message);

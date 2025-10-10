@@ -3,7 +3,9 @@ import { VITE_APP_USER_API_URL } from "@/config";
 const baseURL: string = `${VITE_APP_USER_API_URL}/users`;
 
 export const getUsers = async (): Promise<User[]> => {
-  const res = await fetch(baseURL);
+  const res = await fetch(baseURL, {
+    credentials: "include",
+  });
   if (!res.ok) {
     const errorData = await res.json();
     if (!errorData.error) {
@@ -37,7 +39,9 @@ export const getUsers = async (): Promise<User[]> => {
 // };
 
 export const getSingleUser = async (id: string): Promise<User> => {
-  const res = await fetch(`${baseURL}/${id}`);
+  const res = await fetch(`${baseURL}/${id}`, {
+    credentials: "include",
+  });
   if (!res.ok) {
     const errorData = await res.json();
     if (!errorData.error) {

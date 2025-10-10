@@ -20,7 +20,7 @@ const userSchema = new Schema(
     }
   },
   {
-    timestamps: true
+    timestamps: { createdAt: true, updatedAt: true }
   }
 );
 
