@@ -4,10 +4,10 @@ import '#db';
 import cookieParser from 'cookie-parser';
 import { errorHandler, notFoundHandler } from '#middlewares';
 import { usersRouter } from '#routes';
-import { CLIENT_BASE_URL } from '#config';
+import { CLIENT_BASE_URL, PORT } from '#config';
 
 const app = express();
-const port = process.env.PORT || 8000;
+const port = PORT || 8000;
 
 app.use(
   cors({

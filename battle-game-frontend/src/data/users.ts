@@ -16,27 +16,25 @@ export const getUsers = async (): Promise<User[]> => {
   return data;
 };
 
-export const createPost = async (
-  formData: Omit<User, "_id">
-): Promise<User> => {
-  const res = await fetch(baseURL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(formData),
-    credentials: "include",
-  });
-  if (!res.ok) {
-    const errorData = await res.json();
-    if (!errorData.error) {
-      throw new Error("An error occurred while creating the post");
-    }
-    throw new Error(errorData.error);
-  }
-  const data: User = await res.json();
-  return data;
-};
+// export const creatUser = async (formData: Omit<User, "_id">): Promise<User> => {
+//   const res = await fetch(baseURL, {
+//     method: "POST",
+//     headers: {
+//       "Content-Type": "application/json",
+//     },
+//     body: JSON.stringify(formData),
+//     credentials: "include",
+//   });
+//   if (!res.ok) {
+//     const errorData = await res.json();
+//     if (!errorData.error) {
+//       throw new Error("An error occurred while creating the post");
+//     }
+//     throw new Error(errorData.error);
+//   }
+//   const data: User = await res.json();
+//   return data;
+// };
 
 export const getSingleUser = async (id: string): Promise<User> => {
   const res = await fetch(`${baseURL}/${id}`);
