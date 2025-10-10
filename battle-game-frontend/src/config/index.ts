@@ -5,7 +5,7 @@ const envSchema = z.object({
   VITE_APP_AUTH_SERVER_URL: z.url().default("http://localhost:4001"),
 });
 
-const { success, data, error } = envSchema.safeParse(process.env);
+const { success, data, error } = envSchema.safeParse(import.meta.env);
 
 if (!success) {
   console.error(

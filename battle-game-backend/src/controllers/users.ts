@@ -1,18 +1,23 @@
 import type { RequestHandler } from 'express';
 import { isValidObjectId } from 'mongoose';
 import { User } from '#models';
+import { userInputSchema, userSchema } from '#schemas';
+import { number, type z } from 'zod/v4';
 
-export const getUsers: RequestHandler = async (_req, res) => {
+type UserInputDTO = z.infer<typeof userInputSchema>;
+type UserDTO = z.infer<typeof userSchema>;
+
+export const getUsers: RequestHandler<{}, UserDTO[]> = async (_req, res) => {
   const users = await User.find().lean();
   res.json(users);
 };
 
-export const createUser: RequestHandler = async (req, res) => {
-  const newUser = await await User.create(req.body);
+export const createUser: RequestHandler<{}, UserDTO, UserInputDTO> = async (req, res) => {
+  const newUser = await User.create<UserInputDTO>(req.body);
   res.status(201).json(newUser);
 };
 
-export const getSingleUser: RequestHandler = async (req, res) => {
+export const getSingleUser: RequestHandler<{ id: string }, UserDTO> = async (req, res) => {
   const {
     params: { id }
   } = req;
@@ -22,17 +27,32 @@ export const getSingleUser: RequestHandler = async (req, res) => {
   res.send(user);
 };
 
-export const updateUser: RequestHandler = async (req, res) => {
+export const updateUser: RequestHandler<{ id: string }, UserDTO, UserInputDTO> = async (req, res) => {
   const {
-    params: { id }
+    params: { id },
+    body: { firstName, lastName, email, password, roles, score },
+    currentUser
   } = req;
+
+  const { wins, losses } = score || { wins: 0, losses: 0 };
+
   if (!isValidObjectId(id)) throw new Error('Invalid id', { cause: 400 });
-  const updatedUser = await User.findByIdAndUpdate(id, req.body, { new: true });
-  if (!updatedUser) throw new Error(`User with id of ${id} doesn't exist`, { cause: 404 });
+
+  if (!currentUser) throw new Error(`user with id of ${id} doesn't exist`, { cause: { status: 404 } });
+
+  currentUser.firstName = firstName;
+  currentUser.lastName = lastName;
+  currentUser.email = email;
+  currentUser.password = password;
+  currentUser.roles = roles;
+  currentUser.score = { wins: wins, losses: losses };
+
+  const updatedUser = await currentUser.save();
+
   res.json(updatedUser);
 };
 
-export const deleteUser: RequestHandler = async (req, res) => {
+export const deleteUser: RequestHandler<{ id: string }> = async (req, res) => {
   const {
     params: { id }
   } = req;
