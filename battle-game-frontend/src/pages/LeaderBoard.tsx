@@ -1,58 +1,65 @@
 import React from "react";
 import BgLega from "../assets/Lega_di_Unima_Stadio.png";
+import { usePokemon } from "@/context";
 
-const users = [
-  {
-    position: 1,
-    name: "SuperMario99",
-    wins: 24,
-    score: 9800,
-    pokemonId: 6,
-    color: "from-red-400 to-red-500",
-  },
-  {
-    position: 2,
-    name: "SonicSpeed",
-    wins: 21,
-    score: 9400,
-    pokemonId: 25,
-    color: "from-blue-400 to-blue-500",
-  },
-  {
-    position: 3,
-    name: "LeafTrainer",
-    wins: 20,
-    score: 9000,
-    pokemonId: 1,
-    color: "from-green-400 to-green-500",
-  },
-  {
-    position: 4,
-    name: "PacMaster",
-    wins: 18,
-    score: 8700,
-    pokemonId: 150,
-    color: "from-yellow-400 to-yellow-500",
-  },
-  {
-    position: 5,
-    name: "KirbyFan",
-    wins: 16,
-    score: 8000,
-    pokemonId: 39,
-    color: "from-pink-400 to-pink-500",
-  },
-  {
-    position: 6,
-    name: "PlayerSix",
-    wins: 12,
-    score: 7200,
-    pokemonId: 4,
-    color: "from-gray-300 to-gray-400 text-gray-800",
-  },
-];
+// const users = [
+//   {
+//     position: 1,
+//     name: "SuperMario99",
+//     wins: 24,
+//     score: 9800,
+//     pokemonId: 6,
+//     color: "from-red-400 to-red-500",
+//   },
+//   {
+//     position: 2,
+//     name: "SonicSpeed",
+//     wins: 21,
+//     score: 9400,
+//     pokemonId: 25,
+//     color: "from-blue-400 to-blue-500",
+//   },
+//   {
+//     position: 3,
+//     name: "LeafTrainer",
+//     wins: 20,
+//     score: 9000,
+//     pokemonId: 1,
+//     color: "from-green-400 to-green-500",
+//   },
+//   {
+//     position: 4,
+//     name: "PacMaster",
+//     wins: 18,
+//     score: 8700,
+//     pokemonId: 150,
+//     color: "from-yellow-400 to-yellow-500",
+//   },
+//   {
+//     position: 5,
+//     name: "KirbyFan",
+//     wins: 16,
+//     score: 8000,
+//     pokemonId: 39,
+//     color: "from-pink-400 to-pink-500",
+//   },
+//   {
+//     position: 6,
+//     name: "PlayerSix",
+//     wins: 12,
+//     score: 7200,
+//     pokemonId: 4,
+//     color: "from-gray-300 to-gray-400 text-gray-800",
+//   },
+// ];
 
 const LeaderBoard = () => {
+  const { users } = usePokemon();
+
+  const filteredUsersPoints = users
+    .filter((user) => user.points && user.points > 0)
+    .sort((a, b) => b.points! - a.points!)
+
   return (
     <div
       className=" min-h-screen p-6"
@@ -93,9 +100,9 @@ const LeaderBoard = () => {
           <h1 className="text-3xl font-bold mb-6 text-gray-800">Leaderboard</h1>
 
           <div className="space-y-4">
-            {users.map((user) => (
+            {filteredUsersPoints.map((user) => (
               <div
-                key={user.position}
+                key={user._id}
                 className={`flex items-center justify-between px-6 py-4 rounded-xl bg-gradient-to-r ${
                   user.color
                 } shadow ${

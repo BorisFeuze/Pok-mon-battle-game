@@ -31,7 +31,7 @@ export const getSingleUser: RequestHandler<{ id: string }, UserDTO> = async (req
 export const updateUser: RequestHandler<{ id: string }, UserDTO, UserInputDTO> = async (req, res) => {
   const {
     params: { id },
-    body: { firstName, lastName, email, password, roles, score },
+    body: { firstName, lastName, email, password, roles, score, points },
     currentUser
   } = req;
 
@@ -46,6 +46,7 @@ export const updateUser: RequestHandler<{ id: string }, UserDTO, UserInputDTO> =
   currentUser.email = email;
   currentUser.password = password;
   currentUser.roles = roles;
+  currentUser.points = points || 0;
   currentUser.score = { wins: wins, losses: losses };
 
   const updatedUser = await currentUser.save();

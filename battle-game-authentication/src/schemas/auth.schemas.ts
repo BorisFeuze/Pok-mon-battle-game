@@ -32,6 +32,7 @@ export const registerSchema = z
       firstName: z.string().min(1).max(50).optional(),
       lastName: z.string().min(1).max(50).optional(),
       roles: z.string().min(1).max(50).default('user'),
+      points: z.coerce.number().min(0).default(0).optional(),
       score: scoreSchema
     },
     { error: 'Please provide a valid email and a secure password.' }
