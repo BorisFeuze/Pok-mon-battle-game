@@ -3,11 +3,11 @@ import express from 'express';
 import '#db';
 import cookieParser from 'cookie-parser';
 import { errorHandler, notFoundHandler } from '#middlewares';
-import { postsRouter } from '#routes';
-import { CLIENT_BASE_URL } from '#config';
+import { usersRouter } from '#routes';
+import { CLIENT_BASE_URL, PORT } from '#config';
 
 const app = express();
-const port = process.env.PORT || 8000;
+const port = PORT || 8000;
 
 app.use(
   cors({
@@ -17,7 +17,7 @@ app.use(
   })
 );
 app.use(express.json(), cookieParser());
-app.use('/posts', postsRouter);
+app.use('/users', usersRouter);
 app.use('/*splat', notFoundHandler);
 app.use(errorHandler);
 

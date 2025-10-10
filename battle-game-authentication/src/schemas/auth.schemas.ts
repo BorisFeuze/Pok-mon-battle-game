@@ -6,10 +6,16 @@ const emailSchema = z.string({ error: emailError }).trim().email({ error: emailE
 
 const basePasswordSchema = z
   .string({ error: 'Password must be a string' })
-  .min(12, { error: 'Password must be at least 12 characters.' })
-  .max(512, { error: 'The length of this Password is excessive.' });
+  .min(8, { error: 'Password must be at least 12 characters.' })
+  .max(12, { error: 'The length of this Password is excessive.' });
 
-const serviceSchema = z.string().max(128).optional();
+const scoreSchema = z
+  .object({
+    wins: z.coerce.number().min(0).default(0),
+    losses: z.coerce.number().min(0).default(0)
+  })
+  .optional()
+  .nullish();
 
 export const registerSchema = z
   .object(
@@ -25,7 +31,8 @@ export const registerSchema = z
       confirmPassword: z.string(),
       firstName: z.string().min(1).max(50).optional(),
       lastName: z.string().min(1).max(50).optional(),
-      roles: z.string().min(1).max(50).default('user')
+      roles: z.string().min(1).max(50).default('user'),
+      score: scoreSchema
     },
     { error: 'Please provide a valid email and a secure password.' }
   )

@@ -9,6 +9,16 @@ const userSchema = new Schema(
     roles: {
       type: String,
       default: ['user']
+    },
+    score: {
+      wins: {
+        type: Number,
+        default: 0
+      },
+      losses: {
+        type: Number,
+        default: 0
+      }
     }
   },
   {
