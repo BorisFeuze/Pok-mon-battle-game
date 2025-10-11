@@ -1,12 +1,10 @@
 import { useEffect, useState, useRef } from "react";
+import { useNavigate } from "react-router";
 import bgBattle from "../assets/draw-a-pixel-pokemon-battle-background.png";
 import bgBattleMusic from "../assets/1-01. Opening.mp3";
-import { getPokemonById, getSingleUser } from "@/data";
+import { getPokemonById, getSingleUser, updateUser } from "@/data";
 import { typeColor } from "@/utils";
 import { usePokemon, useAuthor } from "@/context";
-import { updateUser, me } from "@/data";
-import { set } from "zod";
-import { data } from "react-router";
 
 interface Pokemon {
   id: number;
@@ -25,68 +23,44 @@ const BattleScreen = () => {
   const [loading, setLoading] = useState(true);
   const [battleOver, setBattleOver] = useState(false);
   const [battleStarted, setBattleStarted] = useState(false);
-  const [wins, setWins] = useState(1);
-  const [looses, setLooses] = useState(1);
+  const navigate = useNavigate();
+  const [wins, setWins] = useState(0);
+  const [looses, setLooses] = useState(0);
   const [xp, setXp] = useState(0);
-  const [currentUser, setCurrentUser] = useState({});
+  const [currentUser, setCurrentUser] = useState<any>({});
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const { pokemonId } = usePokemon();
   const { user } = useAuthor();
 
+  // Carica utente e punteggi dal server
   useEffect(() => {
     (async () => {
+      if (!user?._id) return;
       try {
-        const data = await getSingleUser(user?._id);
+        const data = await getSingleUser(user._id);
         setCurrentUser(data);
-        console.log("Current User in Battle:", data);
-      } catch (error) {}
+        setWins(data.score?.wins || 0);
+        setLooses(data.score?.losses || 0);
+        setXp(data.points || 0);
+
+        console.log("User loaded from DB:", data);
+      } catch (err) {
+        console.error("Error fetching user:", err);
+      }
     })();
-  }, [wins, looses]);
+  }, [user?._id]);
 
-  const handleTryAgain = async () => {
-    if (!playerPokemon) return;
-
-    // Resetta messaggi e stato battaglia
-    setMessage("");
-    setBattleOver(false);
-    setBattleStarted(false);
-
-    // Reset HP del player
-    setPlayerHP(getStat(playerPokemon, "hp") * 3);
-
-    // Genera un nuovo Pokémon nemico casuale
-    try {
-      const enemyId = Math.floor(Math.random() * 500) + 1;
-      const enemyRes = await getPokemonById(enemyId.toString());
-      const enemyData = await enemyRes.json();
-      setEnemyPokemon(enemyData);
-      setEnemyHP(getStat(enemyData, "hp") * 3);
-    } catch (err) {
-      console.error("Error loading new enemy Pokémon:", err);
-    }
-  };
-
-  const getStat = (pokemon: Pokemon, statName: string) =>
-    pokemon.stats.find((s) => s.stat.name === statName)?.base_stat ?? 0;
-
+  // Carica Pokémon all'apertura
   useEffect(() => {
     async function loadBattlePokemons() {
       try {
-        // const playerId = Math.floor(Math.random() * 500) + 1;
         const playerId = pokemonId;
         const enemyId = Math.floor(Math.random() * 500) + 1;
-
-        // const [playerRes, enemyRes] = await Promise.all([
-        //   fetch(`https://pokeapi.co/api/v2/pokemon/${playerId}`),
-        //   fetch(`https://pokeapi.co/api/v2/pokemon/${enemyId}`),
-        // ]);
 
         const [playerData, enemyData] = await Promise.all([
           getPokemonById(playerId.toString()),
           getPokemonById(enemyId.toString()),
-          // playerRes.json(),
-          // enemyRes.json(),
         ]);
 
         setPlayerPokemon(playerData);
@@ -102,12 +76,34 @@ const BattleScreen = () => {
     }
 
     loadBattlePokemons();
-  }, []);
+  }, [pokemonId]);
 
-  const handleBattle = () => {
+  const getStat = (pokemon: Pokemon, statName: string) =>
+    pokemon.stats.find((s) => s.stat.name === statName)?.base_stat ?? 0;
+
+  const handleTryAgain = async () => {
+    if (!playerPokemon) return;
+
+    setMessage("");
+    setBattleOver(false);
+    setBattleStarted(false);
+    setPlayerHP(getStat(playerPokemon, "hp") * 3);
+
+    try {
+      const enemyId = Math.floor(Math.random() * 500) + 1;
+      const enemyData = await getPokemonById(enemyId.toString());
+      setEnemyPokemon(enemyData);
+      setEnemyHP(getStat(enemyData, "hp") * 3);
+      console.log("New enemy Pokémon loaded:", enemyData.name);
+      console.log("Current stats (no DB update):", { wins, looses, xp });
+    } catch (err) {
+      console.error("Error loading new enemy Pokémon:", err);
+    }
+  };
+
+  const handleBattle = async () => {
     if (!playerPokemon || !enemyPokemon || battleOver) return;
 
-    // Fa partire la musica
     if (!battleStarted && audioRef.current) {
       audioRef.current.volume = 0.2;
       audioRef.current.play();
@@ -126,44 +122,63 @@ const BattleScreen = () => {
     setEnemyHP(newEnemyHP);
     setPlayerHP(newPlayerHP);
 
+    let updatedUser: any = { ...currentUser };
+
     if (newEnemyHP === 0 && newPlayerHP === 0) {
       setMessage("Both Pokémon fainted! It's a draw!");
       setBattleOver(true);
     } else if (newEnemyHP === 0) {
       setMessage(`${playerPokemon.name} wins! 🎉`);
-      setWins((prev) => prev + 1);
 
-      setXp((prev) => prev + 400);
-      const updatedPoints = xp;
+      // Aggiorna stati prima di inviare
+      const newWins = wins + 1;
+      const newXp = xp + 400;
+      setWins(newWins);
+      setXp(newXp);
 
-      const updatedUser = {
+      updatedUser = {
         email: currentUser.email,
         firstName: currentUser.firstName,
         lastName: currentUser.lastName,
-        roles: currentUser.roles,
         password: currentUser.password,
-        score: { wins: wins, losses: looses },
-        points: updatedPoints,
+        roles: currentUser.roles,
+        score: { wins: newWins, losses: looses },
+        points: newXp,
       };
-      updateUser(user?._id, updatedUser);
 
-      console.log("wins", updatedUser);
+      try {
+        const res = await updateUser(user?._id, updatedUser);
+        console.log("Database updated after win:", res);
+      } catch (err) {
+        console.error("Error updating user:", err);
+      }
 
       setBattleOver(true);
     } else if (newPlayerHP === 0) {
       setMessage(`${enemyPokemon.name} wins! 💀`);
-      setLooses((prev) => prev + 1);
 
-      setXp((prev) => (prev <= 0 ? prev : prev - 100));
-      const updatedPoints = xp;
+      const newLooses = looses + 1;
+      const newXp = Math.max(xp - 100, 0);
+      setLooses(newLooses);
+      setXp(newXp);
 
-      const updatedUser = {
-        ...currentUser,
-        score: { wins: wins, losses: looses },
-        points: updatedPoints,
+      updatedUser = {
+        email: currentUser.email,
+        firstName: currentUser.firstName,
+        lastName: currentUser.lastName,
+        password: currentUser.password,
+        roles: currentUser.roles,
+        score: { wins: wins, losses: newLooses },
+        points: newXp,
       };
-      console.log("looses", updatedUser);
-      updateUser(user?._id, updatedUser);
+
+      try {
+        const res = await updateUser(user?._id, updatedUser);
+        console.log("Database updated after loss:", res);
+      } catch (err) {
+        console.error("Error updating user:", err);
+      }
+
       setBattleOver(true);
     } else {
       setMessage(
@@ -178,18 +193,239 @@ const BattleScreen = () => {
       audioRef.current.currentTime = 0;
     }
   }, [battleOver]);
-
-  if (loading) {
+  if (loading)
     return (
       <div className="flex flex-col justify-center items-center h-screen">
         <p className="text-2xl">Loading Pokémon...</p>
       </div>
     );
-  }
 
   const playerMaxHP = playerPokemon ? getStat(playerPokemon, "hp") * 3 : 1;
   const enemyMaxHP = enemyPokemon ? getStat(enemyPokemon, "hp") * 3 : 1;
+  // import { useEffect, useState, useRef } from "react";
+  // import bgBattle from "../assets/draw-a-pixel-pokemon-battle-background.png";
+  // import bgBattleMusic from "../assets/1-01. Opening.mp3";
+  // import { getPokemonById, getSingleUser } from "@/data";
+  // import { typeColor } from "@/utils";
+  // import { usePokemon, useAuthor } from "@/context";
+  // import { updateUser, me } from "@/data";
+  // import { set } from "zod";
+  // import { data } from "react-router";
 
+  // interface Pokemon {
+  //   id: number;
+  //   name: string;
+  //   sprites: { front_default: string; back_default?: string };
+  //   stats: { stat: { name: string }; base_stat: number }[];
+  //   types: { type: { name: string } }[];
+  // }
+
+  // const BattleScreen = () => {
+  //   const [playerPokemon, setPlayerPokemon] = useState<Pokemon | null>(null);
+  //   const [enemyPokemon, setEnemyPokemon] = useState<Pokemon | null>(null);
+  //   const [playerHP, setPlayerHP] = useState(0);
+  //   const [enemyHP, setEnemyHP] = useState(0);
+  //   const [message, setMessage] = useState("");
+  //   const [loading, setLoading] = useState(true);
+  //   const [battleOver, setBattleOver] = useState(false);
+  //   const [battleStarted, setBattleStarted] = useState(false);
+  //   // const [wins, setWins] = useState(1);
+  //   // const [looses, setLooses] = useState(1);
+  //   // const [xp, setXp] = useState(0);
+  //   const [currentUser, setCurrentUser] = useState({});
+
+  //   const audioRef = useRef<HTMLAudioElement | null>(null);
+  //   const { pokemonId } = usePokemon();
+  //   const { user } = useAuthor();
+
+  //   useEffect(() => {
+  //     (async () => {
+  //       try {
+  //         const data = await getSingleUser(user?._id);
+  //         setCurrentUser(data);
+  //         // Aggiorna stati locali dai dati del server
+  //         setWins(data.score?.wins || 0);
+  //         setLooses(data.score?.losses || 0);
+  //         setXp(data.points || 0);
+
+  //         console.log("Current User in Battle:", data);
+  //       } catch (error) {
+  //         console.error(error);
+  //       }
+  //     })();
+  //   }, []);
+  //   // useEffect(() => {
+  //   //   (async () => {
+  //   //     try {
+  //   //       const data = await getSingleUser(user?._id);
+  //   //       setCurrentUser(data);
+  //   //       console.log("Current User in Battle:", data);
+  //   //     } catch (error) {}
+  //   //   })();
+  //   // }, [wins, looses]);
+
+  //   const handleTryAgain = async () => {
+  //     if (!playerPokemon) return;
+
+  //     // Resetta messaggi e stato battaglia
+  //     setMessage("");
+  //     setBattleOver(false);
+  //     setBattleStarted(false);
+
+  //     // Reset HP del player
+  //     setPlayerHP(getStat(playerPokemon, "hp") * 3);
+
+  //     // Genera un nuovo Pokémon nemico casuale
+  //     try {
+  //       const enemyId = Math.floor(Math.random() * 500) + 1;
+  //       const enemyRes = await getPokemonById(enemyId.toString());
+  //       const enemyData = await enemyRes.json();
+  //       setEnemyPokemon(enemyData);
+  //       setEnemyHP(getStat(enemyData, "hp") * 3);
+  //     } catch (err) {
+  //       console.error("Error loading new enemy Pokémon:", err);
+  //     }
+  //   };
+
+  //   const getStat = (pokemon: Pokemon, statName: string) =>
+  //     pokemon.stats.find((s) => s.stat.name === statName)?.base_stat ?? 0;
+
+  //   useEffect(() => {
+  //     async function loadBattlePokemons() {
+  //       try {
+  //         // const playerId = Math.floor(Math.random() * 500) + 1;
+  //         const playerId = pokemonId;
+  //         const enemyId = Math.floor(Math.random() * 500) + 1;
+
+  //         // const [playerRes, enemyRes] = await Promise.all([
+  //         //   fetch(`https://pokeapi.co/api/v2/pokemon/${playerId}`),
+  //         //   fetch(`https://pokeapi.co/api/v2/pokemon/${enemyId}`),
+  //         // ]);
+
+  //         const [playerData, enemyData] = await Promise.all([
+  //           getPokemonById(playerId.toString()),
+  //           getPokemonById(enemyId.toString()),
+  //           // playerRes.json(),
+  //           // enemyRes.json(),
+  //         ]);
+
+  //         setPlayerPokemon(playerData);
+  //         setEnemyPokemon(enemyData);
+
+  //         setPlayerHP(getStat(playerData, "hp") * 3);
+  //         setEnemyHP(getStat(enemyData, "hp") * 3);
+  //       } catch (err) {
+  //         console.error("Error loading Pokémon:", err);
+  //       } finally {
+  //         setLoading(false);
+  //       }
+  //     }
+
+  //     loadBattlePokemons();
+  //   }, []);
+
+  //   const handleBattle = () => {
+  //     if (!playerPokemon || !enemyPokemon || battleOver) return;
+
+  //     // Fa partire la musica
+  //     if (!battleStarted && audioRef.current) {
+  //       audioRef.current.volume = 0.2;
+  //       audioRef.current.play();
+  //       setBattleStarted(true);
+  //     }
+
+  //     const playerAttack = getStat(playerPokemon, "attack");
+  //     const enemyAttack = getStat(enemyPokemon, "attack");
+
+  //     const randomPlayerDamage = Math.floor(Math.random() * playerAttack) + 10;
+  //     const randomEnemyDamage = Math.floor(Math.random() * enemyAttack) + 10;
+
+  //     const newEnemyHP = Math.max(enemyHP - randomPlayerDamage, 0);
+  //     const newPlayerHP = Math.max(playerHP - randomEnemyDamage, 0);
+
+  //     setEnemyHP(newEnemyHP);
+  //     setPlayerHP(newPlayerHP);
+
+  //     if (newEnemyHP === 0 && newPlayerHP === 0) {
+  //       setMessage("Both Pokémon fainted! It's a draw!");
+  //       setBattleOver(true);
+  //     } else if (newEnemyHP === 0) {
+  //       setMessage(`${playerPokemon.name} wins! 🎉`);
+  //       setWins((prev) => prev + 1);
+
+  //       setXp((prev) => prev + 400);
+  //       const updatedPoints = xp;
+
+  //       const updatedUser = {
+  //         email: currentUser.email,
+  //         firstName: currentUser.firstName,
+  //         lastName: currentUser.lastName,
+  //         roles: currentUser.roles,
+  //         password: currentUser.password,
+  //         score: { wins: wins, losses: looses },
+  //         points: updatedPoints,
+  //       };
+  //       updateUser(user?._id, updatedUser);
+
+  //       console.log("wins", updatedUser);
+
+  //       setBattleOver(true);
+  //     } else if (newPlayerHP === 0) {
+  //       setMessage(`${enemyPokemon.name} wins! 💀`);
+  //       setLooses((prev) => prev + 1);
+
+  //       setXp((prev) => (prev <= 0 ? prev : prev - 100));
+  //       const updatedPoints = xp;
+
+  //       const updatedUser = {
+  //         ...currentUser,
+  //         score: { wins: wins, losses: looses },
+  //         points: updatedPoints,
+  //       };
+  //       console.log("looses", updatedUser);
+  //       updateUser(user?._id, updatedUser);
+  //       setBattleOver(true);
+  //     } else {
+  //       setMessage(
+  //         `${playerPokemon.name} dealt ${randomPlayerDamage} damage! ${enemyPokemon.name} dealt ${randomEnemyDamage} damage!`
+  //       );
+  //     }
+  //   };
+
+  //   useEffect(() => {
+  //     if (battleOver && audioRef.current) {
+  //       audioRef.current.pause();
+  //       audioRef.current.currentTime = 0;
+  //     }
+  //   }, [battleOver]);
+
+  //   if (loading) {
+  //     return (
+  //       <div className="flex flex-col justify-center items-center h-screen">
+  //         <p className="text-2xl">Loading Pokémon...</p>
+  //       </div>
+  //     );
+  //   }
+
+  //   const playerMaxHP = playerPokemon ? getStat(playerPokemon, "hp") * 3 : 1;
+  //   const enemyMaxHP = enemyPokemon ? getStat(enemyPokemon, "hp") * 3 : 1;
+  if (!pokemonId) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen gap-6">
+        <h2 className="text-2xl font-bold">No Pokémon selected!</h2>
+        <p className="text-center max-w-md">
+          Please go back to the home screen and choose your Pokémon before
+          starting the battle.
+        </p>
+        <button
+          onClick={() => navigate("/")} // <-- rimanda alla Home
+          className="px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg transition active:scale-95"
+        >
+          Choose Pokémon
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col items-center w-full p-4 gap-4">
       {/* Sfondo battaglia */}
@@ -258,7 +494,6 @@ const BattleScreen = () => {
           </p>
         </div>
       </div>
-
       {/* Bottone Battle */}
       <button
         onClick={handleBattle}
@@ -271,13 +506,25 @@ const BattleScreen = () => {
       >
         Battle!
       </button>
+
       {battleOver && (
-        <button
-          onClick={handleTryAgain}
-          className="px-8 py-3 mt-4 rounded-xl text-lg font-bold text-white shadow-md bg-green-600 hover:bg-green-700 transition cursor-pointer active:scale-95"
-        >
-          Try Again
-        </button>
+        <div className="flex gap-4 mt-4">
+          {/* Try Again */}
+          <button
+            onClick={handleTryAgain}
+            className="px-8 py-3 rounded-xl text-lg font-bold text-white shadow-md bg-green-600 hover:bg-green-700 transition cursor-pointer active:scale-95"
+          >
+            Try Again
+          </button>
+
+          {/* Scegli un altro Pokémon */}
+          <button
+            onClick={() => navigate("/")} // torna alla home
+            className="px-8 py-3 rounded-xl text-lg font-bold text-white shadow-md bg-blue-600 hover:bg-blue-700 transition cursor-pointer active:scale-95"
+          >
+            Choose Another Pokémon
+          </button>
+        </div>
       )}
 
       {/* Schede Pokémon */}

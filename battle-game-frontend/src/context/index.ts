@@ -13,9 +13,7 @@ const useAuthor = () => {
   return context;
 };
 
-const PokemonContext = createContext<PokemonContextType | undefined>(
-  undefined
-);
+const PokemonContext = createContext<PokemonContextType | undefined>(undefined);
 
 const usePokemon = () => {
   const context = use(PokemonContext);
@@ -24,4 +22,11 @@ const usePokemon = () => {
   return context;
 };
 
-export { useAuthor, AuthProvider, AuthorizContext, usePokemon, PokemonContext, PokemonProvider };
+export {
+  useAuthor,
+  AuthProvider,
+  AuthorizContext,
+  usePokemon,
+  PokemonContext,
+  PokemonProvider,
+};
