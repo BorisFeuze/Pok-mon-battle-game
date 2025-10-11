@@ -1,6 +1,12 @@
 import { useEffect, useState, useRef } from "react";
 import bgBattle from "../assets/draw-a-pixel-pokemon-battle-background.png";
 import bgBattleMusic from "../assets/1-01. Opening.mp3";
+import { getPokemonById, getSingleUser } from "@/data";
+import { typeColor } from "@/utils";
+import { usePokemon, useAuthor } from "@/context";
+import { updateUser, me } from "@/data";
+import { set } from "zod";
+import { data } from "react-router";
 
 interface Pokemon {
   id: number;
@@ -19,35 +25,47 @@ const BattleScreen = () => {
   const [loading, setLoading] = useState(true);
   const [battleOver, setBattleOver] = useState(false);
   const [battleStarted, setBattleStarted] = useState(false);
+  const [wins, setWins] = useState(1);
+  const [looses, setLooses] = useState(1);
+  const [xp, setXp] = useState(0);
+  const [currentUser, setCurrentUser] = useState({});
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const { pokemonId } = usePokemon();
+  const { user } = useAuthor();
 
-  function typeColor(type: string) {
-    switch (type) {
-      case "fire":
-        return "#F08030";
-      case "water":
-        return "#6890F0";
-      case "grass":
-        return "#78C850";
-      case "electric":
-        return "#F8D030";
-      case "psychic":
-        return "#F85888";
-      case "ice":
-        return "#98D8D8";
-      case "dragon":
-        return "#7038F8";
-      case "dark":
-        return "#705848";
-      case "fairy":
-        return "#EE99AC";
-      case "poison":
-        return "#A040A0";
-      default:
-        return "#A8A878";
+  useEffect(() => {
+    (async () => {
+      try {
+        const data = await getSingleUser(user?._id);
+        setCurrentUser(data);
+        console.log("Current User in Battle:", data);
+      } catch (error) {}
+    })();
+  }, [wins, looses]);
+
+  const handleTryAgain = async () => {
+    if (!playerPokemon) return;
+
+    // Resetta messaggi e stato battaglia
+    setMessage("");
+    setBattleOver(false);
+    setBattleStarted(false);
+
+    // Reset HP del player
+    setPlayerHP(getStat(playerPokemon, "hp") * 3);
+
+    // Genera un nuovo Pokémon nemico casuale
+    try {
+      const enemyId = Math.floor(Math.random() * 500) + 1;
+      const enemyRes = await getPokemonById(enemyId.toString());
+      const enemyData = await enemyRes.json();
+      setEnemyPokemon(enemyData);
+      setEnemyHP(getStat(enemyData, "hp") * 3);
+    } catch (err) {
+      console.error("Error loading new enemy Pokémon:", err);
     }
-  }
+  };
 
   const getStat = (pokemon: Pokemon, statName: string) =>
     pokemon.stats.find((s) => s.stat.name === statName)?.base_stat ?? 0;
@@ -55,17 +73,20 @@ const BattleScreen = () => {
   useEffect(() => {
     async function loadBattlePokemons() {
       try {
-        const playerId = Math.floor(Math.random() * 500) + 1;
+        // const playerId = Math.floor(Math.random() * 500) + 1;
+        const playerId = pokemonId;
         const enemyId = Math.floor(Math.random() * 500) + 1;
 
-        const [playerRes, enemyRes] = await Promise.all([
-          fetch(`https://pokeapi.co/api/v2/pokemon/${playerId}`),
-          fetch(`https://pokeapi.co/api/v2/pokemon/${enemyId}`),
-        ]);
+        // const [playerRes, enemyRes] = await Promise.all([
+        //   fetch(`https://pokeapi.co/api/v2/pokemon/${playerId}`),
+        //   fetch(`https://pokeapi.co/api/v2/pokemon/${enemyId}`),
+        // ]);
 
         const [playerData, enemyData] = await Promise.all([
-          playerRes.json(),
-          enemyRes.json(),
+          getPokemonById(playerId.toString()),
+          getPokemonById(enemyId.toString()),
+          // playerRes.json(),
+          // enemyRes.json(),
         ]);
 
         setPlayerPokemon(playerData);
@@ -110,9 +131,39 @@ const BattleScreen = () => {
       setBattleOver(true);
     } else if (newEnemyHP === 0) {
       setMessage(`${playerPokemon.name} wins! 🎉`);
+      setWins((prev) => prev + 1);
+
+      setXp((prev) => prev + 400);
+      const updatedPoints = xp;
+
+      const updatedUser = {
+        email: currentUser.email,
+        firstName: currentUser.firstName,
+        lastName: currentUser.lastName,
+        roles: currentUser.roles,
+        password: currentUser.password,
+        score: { wins: wins, losses: looses },
+        points: updatedPoints,
+      };
+      updateUser(user?._id, updatedUser);
+
+      console.log("wins", updatedUser);
+
       setBattleOver(true);
     } else if (newPlayerHP === 0) {
       setMessage(`${enemyPokemon.name} wins! 💀`);
+      setLooses((prev) => prev + 1);
+
+      setXp((prev) => (prev <= 0 ? prev : prev - 100));
+      const updatedPoints = xp;
+
+      const updatedUser = {
+        ...currentUser,
+        score: { wins: wins, losses: looses },
+        points: updatedPoints,
+      };
+      console.log("looses", updatedUser);
+      updateUser(user?._id, updatedUser);
       setBattleOver(true);
     } else {
       setMessage(
@@ -220,6 +271,14 @@ const BattleScreen = () => {
       >
         Battle!
       </button>
+      {battleOver && (
+        <button
+          onClick={handleTryAgain}
+          className="px-8 py-3 mt-4 rounded-xl text-lg font-bold text-white shadow-md bg-green-600 hover:bg-green-700 transition cursor-pointer active:scale-95"
+        >
+          Try Again
+        </button>
+      )}
 
       {/* Schede Pokémon */}
       <div className="flex w-full max-w-[1200px] justify-between gap-4 flex-wrap mt-4">

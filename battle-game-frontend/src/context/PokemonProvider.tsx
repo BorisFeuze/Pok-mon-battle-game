@@ -8,6 +8,7 @@ const PokemonProvider = ({ children }: { children: ReactNode }) => {
   const [pokemons, setPokemons] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [pokemonId, setPokemonId] = useState<number | null>(null);
 
   useEffect(() => {
     const abortController = new AbortController();
@@ -35,34 +36,37 @@ const PokemonProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    const abortController = new AbortController();
-
     (async () => {
       try {
-        // const pokemonData = await getPokemons();
+        const dataPokemons = await getPokemons();
 
-        setPokemons(pokemonData);
-
-        ("console.log(pokemonData); // Save events in state");
-      } catch (error) {
-        if (error.name === "AbortError") {
-          toast.info("Fetch Aborted");
-        } else {
-          toast.error(error.message || "Something went wrong");
-        }
+        const detailedPokemons = await Promise.all(
+          dataPokemons.results.map(async (p: { name: string; url: string }) => {
+            const res = await fetch(p.url);
+            return await res.json();
+          })
+        );
+        setPokemons(detailedPokemons);
+      } catch (err) {
+        console.error("Error loading Pokémon:", err);
+      } finally {
+        setLoading(false);
       }
     })();
-
-    // Cleanup: abort API request when component unmounts
-    return () => {
-      abortController.abort();
-    };
   }, []);
 
   // Provide events state to children via context
   return (
     <PokemonContext
-      value={{ pokemons, setPokemons, loading, setLoading, users }}
+      value={{
+        pokemons,
+        setPokemons,
+        loading,
+        setLoading,
+        users,
+        pokemonId,
+        setPokemonId,
+      }}
     >
       {children}
     </PokemonContext>

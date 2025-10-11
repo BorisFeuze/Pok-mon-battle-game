@@ -13,7 +13,7 @@ export const userInputSchema = z.strictObject({
   firstName: z.string().min(1),
   lastName: z.string().min(1),
   email: z.string(),
-  password: z.string().min(8).max(20),
+  password: z.string().min(8).max(520),
   roles: z.string().min(1).max(50).default('user'),
   points: z.coerce.number().min(0).default(0).optional().nullish(),
   score: scoreSchema
