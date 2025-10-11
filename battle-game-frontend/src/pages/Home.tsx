@@ -1,64 +1,14 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import gifLoading from "../assets/Pika Sticker.gif";
 import { usePokemon } from "@/context";
+import { typeColor } from "@/utils";
 
 export default function Home() {
-  const { pokemons, setPokemons, loading, setLoading } = usePokemon();
+  const { pokemons, loading, setPokemonId } = usePokemon();
 
-  console.log(pokemons);
+  // console.log(pokemons);
 
-  function typeColor(type: string) {
-    switch (type) {
-      case "fire":
-        return "#F08030";
-      case "water":
-        return "#6890F0";
-      case "grass":
-        return "#78C850";
-      case "electric":
-        return "#F8D030";
-      case "psychic":
-        return "#F85888";
-      case "ice":
-        return "#98D8D8";
-      case "dragon":
-        return "#7038F8";
-      case "dark":
-        return "#705848";
-      case "fairy":
-        return "#EE99AC";
-      case "poison":
-        return "#A040A0";
-      default:
-        return "#A8A878";
-    }
-  }
-
-  useEffect(() => {
-    const getPokemons = async () => {
-      const URL = "https://pokeapi.co/api/v2/pokemon?limit=1500";
-
-      try {
-        const res = await fetch(URL);
-        const data = await res.json();
-
-        const detailedPokemons = await Promise.all(
-          data.results.map(async (p: { name: string; url: string }) => {
-            const res = await fetch(p.url);
-            return await res.json();
-          })
-        );
-
-        setPokemons(detailedPokemons);
-      } catch (err) {
-        console.error("Error loading Pokémon:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    getPokemons();
-  }, []);
+  const navigate = useNavigate();
 
   // Loading con Pikachu che corre
   if (loading)
@@ -72,9 +22,9 @@ export default function Home() {
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4">
       {pokemons.map((p, i) => (
-        <Link
+        <div
           key={i}
-          to={`/pokemon/${p.id}`}
+          // to={`/pokemon/${p.id}`}
           className="border rounded-lg p-4 hover:bg-gray-100 text-center"
         >
           <h3 className="capitalize">{p.name}</h3>
@@ -102,7 +52,15 @@ export default function Home() {
             ))}
 
             <div className="flex gap-2 mt-2">
-              {p.types.map((t, i) => (
+              <b
+                className="mt-6 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md font-semibold transition-all cursor-pointer"
+                onClick={() => {
+                  setPokemonId(p.id), navigate(`/battle`);
+                }}
+              >
+                Catch 'em All!
+              </b>
+              {/* {p.types.map((t, i) => (
                 <span
                   key={i}
                   className="px-4 py-2 rounded text-white text-xs mt-5"
@@ -110,10 +68,10 @@ export default function Home() {
                 >
                   <b>{t.type.name.toUpperCase()}</b>
                 </span>
-              ))}
+              ))} */}
             </div>
           </div>
-        </Link>
+        </div>
       ))}
     </div>
   );

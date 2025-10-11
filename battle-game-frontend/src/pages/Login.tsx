@@ -33,7 +33,7 @@ const Login = () => {
       console.log(email, password);
       await handleSignIn({ email, password });
 
-      toast.success("Login successful");
+      toast.success("Login successfully");
 
       navigate("/");
     } catch (error: unknown) {
