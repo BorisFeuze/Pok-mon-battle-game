@@ -8,6 +8,7 @@ const userSchema = new Schema(
     email: { type: String, required: [true, 'Email is required'], unique: true },
     password: { type: String, required: [true, 'Password is required'], select: false },
     roles: { type: String, default: ['user'] },
+    points: { type: Number, default: 0, required: true },
     score: {
       wins: {
         type: Number,
