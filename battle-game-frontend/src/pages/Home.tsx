@@ -1,16 +1,12 @@
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import gifLoading from "../assets/Pika Sticker.gif";
 import { usePokemon } from "@/context";
 import { typeColor } from "@/utils";
 
 export default function Home() {
   const { pokemons, loading, setPokemonId } = usePokemon();
-
-  // console.log(pokemons);
-
   const navigate = useNavigate();
 
-  // Loading con Pikachu che corre
   if (loading)
     return (
       <div className="flex flex-col justify-center items-center h-screen">
@@ -24,16 +20,29 @@ export default function Home() {
       {pokemons.map((p, i) => (
         <div
           key={i}
-          // to={`/pokemon/${p.id}`}
-          className="border rounded-lg p-4 hover:bg-gray-100 text-center"
+          className="border rounded-lg p-4 hover:bg-gray-100 text-center relative"
         >
-          <h3 className="capitalize">{p.name}</h3>
+          <h3 className="capitalize text-lg font-bold">{p.name}</h3>
+
+          <div className="flex justify-center gap-2 mt-2">
+            {p.types.map((t, idx) => (
+              <span
+                key={idx}
+                className="px-3 py-1 rounded-full text-white text-xs font-semibold"
+                style={{ backgroundColor: typeColor(t.type.name) }}
+              >
+                {t.type.name.toUpperCase()}
+              </span>
+            ))}
+          </div>
+
           <img
             src={p.sprites.front_default}
             alt={p.name}
-            className="w-[10rem] m-auto"
+            className="w-[10rem] m-auto mt-4"
           />
-          <div className="mt-2 space-y-2">
+
+          <div className="mt-4 space-y-2">
             {p.stats.map((s) => (
               <div key={s.stat.name}>
                 <div className="flex justify-between mb-1 text-sm">
@@ -51,25 +60,15 @@ export default function Home() {
               </div>
             ))}
 
-            <div className="flex gap-2 mt-2">
-              <b
-                className="mt-6 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md font-semibold transition-all cursor-pointer"
-                onClick={() => {
-                  setPokemonId(p.id), navigate(`/battle`);
-                }}
-              >
-                Catch 'em All!
-              </b>
-              {/* {p.types.map((t, i) => (
-                <span
-                  key={i}
-                  className="px-4 py-2 rounded text-white text-xs mt-5"
-                  style={{ backgroundColor: typeColor(t.type.name) }}
-                >
-                  <b>{t.type.name.toUpperCase()}</b>
-                </span>
-              ))} */}
-            </div>
+            <button
+              className="mt-4 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md font-semibold transition-all"
+              onClick={() => {
+                setPokemonId(p.id);
+                navigate("/battle");
+              }}
+            >
+              Catch 'em All!
+            </button>
           </div>
         </div>
       ))}
