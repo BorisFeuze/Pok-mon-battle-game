@@ -1,18 +1,25 @@
 import cors from 'cors';
 import express from 'express';
 import '#db';
-import { errorHandler } from '#middlewares';
-import { postsRouter } from '#routes';
+import cookieParser from 'cookie-parser';
+import { errorHandler, notFoundHandler } from '#middlewares';
+import { usersRouter } from '#routes';
+import { CLIENT_BASE_URL, BACKEND_APP_USER_API_URL } from '#config';
 
 const app = express();
-const port = process.env.PORT || 8000;
 
-app.use(cors({ origin: '*' }));
-app.use(express.json());
-app.use('/posts', postsRouter);
-app.use('/*splat', (_req, res) => {
-  res.status(404).json({ error: 'Not found' });
-});
+app.use(
+  cors({
+    origin: CLIENT_BASE_URL, // for use with credentials, origin(s) need to be specified
+    credentials: true, // sends and receives secure cookies
+    exposedHeaders: ['WWW-Authenticate'] // needed to send the 'refresh trigger''
+  })
+);
+app.use(express.json(), cookieParser());
+app.use('/users', usersRouter);
+app.use('/*splat', notFoundHandler);
 app.use(errorHandler);
 
-app.listen(port, () => console.log(`Server listening on http://localhost:${port}`));
+app.listen(BACKEND_APP_USER_API_URL, () =>
+  console.log(`\x1b[34mServer listening on ${BACKEND_APP_USER_API_URL}\x1b[0m`)
+);

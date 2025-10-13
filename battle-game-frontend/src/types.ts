@@ -1,9 +1,54 @@
 declare global {
-  type Post = {
+  type User = {
     _id: string;
-    title: string;
-    author: string;
-    image: string;
-    content: string;
+    createdAt: string;
+    __v: number;
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    score: string[];
   };
+
+  type LoginData = {
+    email: string;
+    password: string;
+  };
+
+  type RegisterData = {
+    firstName: string;
+    lastName: string;
+    confirmPassword: string;
+  } & LoginData;
+
+  type AuthorizContextType = {
+    checkSession: boolean;
+    signedIn: boolean;
+    user: User | null;
+    handleSignIn: ({ email, password }: LoginData) => Promise<void>;
+    handleSignOut: () => Promise<void>;
+    handleRegister: ({
+      firstName,
+      lastName,
+      email,
+      password,
+      confirmPassword,
+    }: RegisterData) => Promise<void>;
+  };
+
+  type UserContextType = {
+    checkSession: boolean;
+    signedIn: boolean;
+    user: User | null;
+    handleSignIn: ({ email, password }: LoginData) => Promise<void>;
+    handleSignOut: () => Promise<void>;
+    handleRegister: ({
+      firstName,
+      lastName,
+      email,
+      password,
+      confirmPassword,
+    }: RegisterData) => Promise<void>;
+  };
+
+  type SuccessRes = { message: string };
 }

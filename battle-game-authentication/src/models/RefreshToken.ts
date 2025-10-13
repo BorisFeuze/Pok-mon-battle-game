@@ -23,11 +23,10 @@ const refreshTokenSchema = new Schema(
   }
 );
 
-// Creates a TTL (Time-To-Live) Index. Document will be removed automatically after <REFRESH_TOKEN_TTL> seconds.
 refreshTokenSchema.index({ expireAt: 1 }, { expireAfterSeconds: 0 });
 
 refreshTokenSchema.index({ userId: 1 });
 
-const RefreshToken = model('RefreshToken', refreshTokenSchema);
+const RefreshToken = model('Refreshtoken', refreshTokenSchema);
 
 export default RefreshToken;
