@@ -45,10 +45,10 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(data.user);
         // console.log(data.user);
         setSignedIn(true);
-      } catch (error) {
+      } catch (error: any) {
         const errorMessage =
           error instanceof Error ? error.message : "Something went wrong ";
-        toast.error(errorMessage);
+        // toast.error(errorMessage);
       } finally {
         setCheckSession(false); // Stop checking session after attempt
       }

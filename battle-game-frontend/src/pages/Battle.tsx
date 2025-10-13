@@ -5,7 +5,8 @@ import bgBattleMusic from "../assets/1-01. Opening.mp3";
 import { getPokemonById, getSingleUser, updateUser } from "@/data";
 import { typeColor } from "@/utils";
 import { usePokemon, useAuthor } from "@/context";
-
+import gifLoading from "../assets/Pika Sticker.gif";
+import gifNoPokemon from "../assets/Happy Pokemon Sticker.gif";
 interface Pokemon {
   id: number;
   name: string;
@@ -196,7 +197,9 @@ const BattleScreen = () => {
   if (loading)
     return (
       <div className="flex flex-col justify-center items-center h-screen">
-        <p className="text-2xl">Loading Pokémon...</p>
+        <img src={gifLoading} alt="Pikachu running" className="w-40 h-auto" />
+        <progress className="progress w-40 mt-10"></progress>
+        <p className="text-xl font-semibold mt-4">Loading Battle...</p>
       </div>
     );
 
@@ -417,9 +420,14 @@ const BattleScreen = () => {
           Please go back to the home screen and choose your Pokémon before
           starting the battle.
         </p>
+
+        <div>
+          <img className="max-w-[100%] h-[300px]" src={gifNoPokemon} alt="" />
+        </div>
+
         <button
           onClick={() => navigate("/")} // <-- rimanda alla Home
-          className="px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg transition active:scale-95"
+          className="px-8 py-4 bg-yellow-400 hover:bg-white hover:text-black  text-black font-bold rounded-full border-2 border-black shadow-lg transition active:scale-95 cursor-pointer"
         >
           Choose Pokémon
         </button>
@@ -427,10 +435,10 @@ const BattleScreen = () => {
     );
   }
   return (
-    <div className="flex flex-col items-center w-full p-4 gap-4">
+    <div className="flex flex-col items-center w-full p-4 gap-4 pt-40">
       {/* Sfondo battaglia */}
       <div
-        className="relative w-full max-w-[80%] h-[700px] rounded-2xl border-4 border-gray-800 bg-cover bg-center flex justify-between items-end overflow-hidden"
+        className="relative w-full max-w-[80%] h-[700px] rounded-2xl border-4 border-black bg-cover bg-center flex justify-between items-end overflow-hidden"
         style={{ backgroundImage: `url(${bgBattle})` }}
       >
         {/* HP nemico */}
@@ -498,7 +506,7 @@ const BattleScreen = () => {
       <button
         onClick={handleBattle}
         disabled={battleOver}
-        className={`px-10 py-3 rounded-xl text-xl font-bold text-white shadow-md transition-transform active:scale-95 ${
+        className={`px-10 py-3 rounded-xl text-xl font-bold text-white shadow-md transition-transform active:scale-95 cursor-pointer ${
           battleOver
             ? "bg-gray-500 cursor-not-allowed"
             : "bg-red-600 hover:bg-red-700"
@@ -512,7 +520,7 @@ const BattleScreen = () => {
           {/* Try Again */}
           <button
             onClick={handleTryAgain}
-            className="px-8 py-3 rounded-xl text-lg font-bold text-white shadow-md bg-green-600 hover:bg-green-700 transition cursor-pointer active:scale-95"
+            className="px-4 py-2 rounded-[1rem] bg-green-400 border-2 border-gray-700 hover:bg-white  text-black font-semibold transition-transform transform hover:scale-95 cursor-pointer"
           >
             Try Again
           </button>
@@ -520,7 +528,7 @@ const BattleScreen = () => {
           {/* Scegli un altro Pokémon */}
           <button
             onClick={() => navigate("/")} // torna alla home
-            className="px-8 py-3 rounded-xl text-lg font-bold text-white shadow-md bg-blue-600 hover:bg-blue-700 transition cursor-pointer active:scale-95"
+            className="px-10 py-5 rounded-[1rem] bg-yellow-400 border-2 border-gray-700 hover:bg-white  text-black font-semibold transition-transform transform hover:scale-95 cursor-pointer"
           >
             Choose Another Pokémon
           </button>
@@ -589,7 +597,7 @@ const BattleScreen = () => {
           )}
         </div>
 
-        <div className="text-5xl font-bold text-white drop-shadow-lg flex items-center mx-20">
+        <div className="text-5xl font-bold text-black drop-shadow-lg flex items-center mx-20">
           VS
         </div>
 
