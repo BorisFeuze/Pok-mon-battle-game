@@ -6,7 +6,7 @@ import { me, login, logout, register } from "@/data";
 const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Track authentication state
   const [signedIn, setSignedIn] = useState(false);
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState<User | null>(null);
   const [checkSession, setCheckSession] = useState(true);
 
   // console.log(user);
@@ -48,7 +48,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
       } catch (error: any) {
         const errorMessage =
           error instanceof Error ? error.message : "Something went wrong ";
-        // toast.error(errorMessage);
+        toast.error(errorMessage);
       } finally {
         setCheckSession(false); // Stop checking session after attempt
       }
