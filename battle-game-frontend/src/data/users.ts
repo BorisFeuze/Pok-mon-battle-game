@@ -54,7 +54,7 @@ export const getSingleUser = async (id: string): Promise<User> => {
 };
 
 export const updateUser = async (
-  id: string,
+  id: string | undefined,
   formData: Omit<User, "_id">
 ): Promise<User> => {
   const res = await fetch(`${baseURL}/${id}`, {

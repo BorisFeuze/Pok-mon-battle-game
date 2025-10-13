@@ -53,7 +53,7 @@ export default function Home() {
       //   backgroundAttachment: "fixed",
       // }}
     >
-      {pokemons.map((p) => (
+      {pokemons.map((p: any) => (
         <div key={p.id} className="relative w-full flex flex-col items-center">
           {/* Carta con Pokémon */}
           <div className="relative w-full max-w-[25rem]">
@@ -75,7 +75,7 @@ export default function Home() {
               </span>
             </div>
             <div className="flex gap-1 flex-wrap absolute top-17 left-11 ">
-              {p.types.map((t) => (
+              {p.types.map((t: any) => (
                 <span
                   key={t.type.name}
                   className="px-2 rounded-full text-white text-[0.65rem] sm:text-xs md:text-sm font-semibold border-2 border-black"
@@ -95,7 +95,7 @@ export default function Home() {
 
             {/* Stati centrati in basso */}
             <div className="absolute bottom-7 left-1/2 transform -translate-x-1/2 w-[90%] sm:w-[80%] md:w-[85%] px-2 py-2 text-black bg-white/40 rounded-lg border border-gray-200">
-              {p.stats.map((s) => (
+              {p.stats.map((s: any) => (
                 <div
                   key={s.stat.name}
                   className="text-[0.7rem] sm:text-[0.8rem] md:text-[1rem] text-black mb-1"

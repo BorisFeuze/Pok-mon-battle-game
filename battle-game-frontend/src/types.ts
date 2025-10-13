@@ -6,7 +6,8 @@ declare global {
     email: string;
     firstName?: string;
     lastName?: string;
-    score: string[];
+    score: { wins: number; losses: number };
+    points: number;
   };
 
   type LoginData = {
