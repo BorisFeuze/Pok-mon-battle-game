@@ -4,10 +4,9 @@ import '#db';
 import cookieParser from 'cookie-parser';
 import { errorHandler, notFoundHandler } from '#middlewares';
 import { usersRouter } from '#routes';
-import { CLIENT_BASE_URL, PORT } from '#config';
+import { CLIENT_BASE_URL, BACKEND_APP_USER_API_URL } from '#config';
 
 const app = express();
-const port = PORT || 8000;
 
 app.use(
   cors({
@@ -21,4 +20,6 @@ app.use('/users', usersRouter);
 app.use('/*splat', notFoundHandler);
 app.use(errorHandler);
 
-app.listen(port, () => console.log(`\x1b[34mServer listening on http://localhost:${port}\x1b[0m`));
+app.listen(BACKEND_APP_USER_API_URL, () =>
+  console.log(`\x1b[34mServer listening on ${BACKEND_APP_USER_API_URL}\x1b[0m`)
+);
