@@ -435,7 +435,7 @@ const BattleScreen = () => {
     );
   }
   return (
-    <div className="flex flex-col items-center w-full p-4 gap-4">
+    <div className="flex flex-col items-center w-full p-4 gap-4 pt-40">
       {/* Sfondo battaglia */}
       <div
         className="relative w-full max-w-[80%] h-[700px] rounded-2xl border-4 border-black bg-cover bg-center flex justify-between items-end overflow-hidden"

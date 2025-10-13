@@ -69,9 +69,6 @@ const Navbar = () => {
           )}
         </ul>
       </div>
-
-      {/* Spazio vuoto per contenuto sotto la navbar */}
-      <div className="pt-[100px]"></div>
     </>
   );
 };
